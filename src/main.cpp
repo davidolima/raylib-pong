@@ -73,10 +73,19 @@ void draw_ui(GameState *gs, bool debug = false){
 	int text_size = MeasureText(score_text.c_str(), UI_SCORE_SIZE);
 	DrawText(score_text.c_str(), (SCR_WIDTH-text_size)/2, SCR_PADDING, UI_SCORE_SIZE, WHITE);
 
+	string p1_text = "Player 1 - UP/DOWN";
+	int p1_text_size = MeasureText(p1_text.c_str(), 24);
+	DrawText(p1_text.c_str(), (SCR_WIDTH/4-p1_text_size/2), SCR_HEIGHT-50, 24, {255,255,255,80});
+	
+	string p2_text = gs->auto_p2? "Computer (Press W/S to play!)" : "Player 2 - W/S";
+	int p2_text_size = MeasureText(p2_text.c_str(), 24);
+	DrawText(p2_text.c_str(), (SCR_WIDTH*3/4-p2_text_size/2), SCR_HEIGHT-50, 24, {255,255,255,80});
+
 	if (debug) {
 		vector<string> debug_strings = {
 			"ball_direction: (" + to_string(gs->ball_direction.x)  + ',' + to_string(gs->ball_direction.y) + ')',
 			"ball_pos: (" + to_string(gs->pos_ball.x)  + ',' + to_string(gs->pos_ball.y) + ')',
+			"auto_p2: " + (string) (gs->auto_p2 ? "true" : "false"),
 		};
 
 		DrawFPS(SCR_PADDING,SCR_PADDING);
@@ -124,7 +133,7 @@ void update_p2(GameState *gs){
 GameState start_round(int score_p1 = 0, int score_p2 = 0){
 	GameState gs = {
 		.score_p1=score_p1,
-		.score_p2=score_p2
+		.score_p2=score_p2,
 	};
 
 	if (GetRandomValue(0,1) == 0){
