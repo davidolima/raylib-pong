@@ -9,7 +9,7 @@
 
 #define PLYR_HEIGHT 150
 #define PLYR_WIDTH 10
-#define PLYR_VELOCITY 5.0f
+#define PLYR_VELOCITY 8.0f
 
 #define BALL_RADIUS 8
 #define BALL_VELOCITY 10.0f
@@ -38,6 +38,8 @@ typedef struct {
 
 	int score_p1 = 0;
 	int score_p2 = 0;
+
+	bool auto_p2 = true;
 } GameState;
 
 void draw_entities(GameState *gs){
@@ -85,7 +87,7 @@ void draw_ui(GameState *gs, bool debug = false){
 
 }
 
-void upate_ball_pos(GameState *gs){
+void update_ball_pos(GameState *gs){
 	if (
 		// P1 collision
 		gs->pos_ball.x-BALL_RADIUS <= gs->pos_p1.x+PLYR_WIDTH &&
@@ -112,6 +114,13 @@ void upate_ball_pos(GameState *gs){
 	gs->pos_ball.y += gs->ball_direction.y*BALL_VELOCITY;
 }
 
+void update_p2(GameState *gs){
+	if (gs->pos_ball.y-PLYR_HEIGHT/2 > gs->pos_p2.y && gs->pos_p2.y+PLYR_HEIGHT < SCR_HEIGHT-SCR_PADDING)
+		gs->pos_p2.y += PLYR_VELOCITY;
+	else if (gs->pos_p2.y > SCR_PADDING) 
+		gs->pos_p2.y -= PLYR_VELOCITY;
+}
+
 GameState start_round(int score_p1 = 0, int score_p2 = 0){
 	GameState gs = {
 		.score_p1=score_p1,
@@ -130,11 +139,11 @@ GameState start_round(int score_p1 = 0, int score_p2 = 0){
 }
 
 void check_for_round_end(GameState *gs){
-	if (gs->pos_ball.x+BALL_RADIUS <= 0){
+	if (gs->pos_ball.x < 0){
 		*gs = start_round(gs->score_p1, gs->score_p2+1);
 		return;
 	}
-	if (gs->pos_ball.x-BALL_RADIUS >= SCR_WIDTH){
+	if (gs->pos_ball.x > SCR_WIDTH){
 		*gs = start_round(gs->score_p1+1, gs->score_p2);
 		return;
 	}
@@ -147,16 +156,18 @@ void handle_controls(GameState *gs){
 	}
 	
 	// P1 controls
-	if (IsKeyDown(KEY_DOWN)){
+	if (IsKeyDown(KEY_DOWN) && gs->pos_p1.y+PLYR_HEIGHT < SCR_HEIGHT-SCR_PADDING){
 		gs->pos_p1.y += PLYR_VELOCITY;
-	} else if (IsKeyDown(KEY_UP)) {
+	} else if (IsKeyDown(KEY_UP) && gs->pos_p1.y > SCR_PADDING) {
 		gs->pos_p1.y -= PLYR_VELOCITY;
 	}
 
 	// P2 controls
-	if (IsKeyDown(KEY_S)){
+	if (IsKeyDown(KEY_S) && gs->pos_p2.y+PLYR_HEIGHT < SCR_HEIGHT-SCR_PADDING){
+		gs->auto_p2 = false;
 		gs->pos_p2.y += PLYR_VELOCITY;
-	} else if (IsKeyDown(KEY_W)) {
+	} else if (IsKeyDown(KEY_W) && gs->pos_p2.y > SCR_PADDING) {
+		gs->auto_p2 = false;
 		gs->pos_p2.y -= PLYR_VELOCITY;
 	}
 }
@@ -177,7 +188,8 @@ int main ()
 		ClearBackground(BLACK);
 		draw_arena();
 		draw_entities(&gs);
-		upate_ball_pos(&gs);
+		update_ball_pos(&gs);
+		if (gs.auto_p2) update_p2(&gs);
 		draw_ui(&gs, true);
 		EndDrawing();
 	}
